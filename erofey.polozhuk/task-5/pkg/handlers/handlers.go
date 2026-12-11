@@ -9,7 +9,7 @@ import (
 const (
 	unf = "undefined"
 )
-func PrefDecorate(ctx context.Context, input chan string, output chan string) error{
+func DataModificator(ctx context.Context, input chan string, output chan string) error{
 	for {
 		select{
 		case <-ctx.Done():
@@ -22,7 +22,7 @@ func PrefDecorate(ctx context.Context, input chan string, output chan string) er
 				return errors.New("can't be decorated")
 			}
 			if !strings.HasPrefix(text, "decorated: "){
-				text = text + "decorated: " 
+				text = "decorated: " + text 
 			}
 			select {
 				case <-ctx.Done():
@@ -33,23 +33,32 @@ func PrefDecorate(ctx context.Context, input chan string, output chan string) er
 	}
 }
 
-func Separate(ctx context.Context, input chan string, outputs []chan string) error{
-	for {
-		select
-		if len(outputs)==0{
-		return errors.New(unf)
-		}
-		var counter int
-		for  str := range input{
-			outputs[counter%len(outputs)] <- str
-			counter++ 
-		}
+func Separetor(ctx context.Context, input chan string, outputs []chan string) error{
+	if len(outputs) == 0 {
 		return nil
+	}
+
+	counter := 0
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case text, ok := <-input:
+			if !ok {
+				return nil
+			}
+			select {
+			case <-ctx.Done():
+				return nil
+			case outputs[counter%len(outputs)] <- text:
+				counter++
+			}
+		}
 	}
 	
 }
 
-func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error{
+func Multiplexor(ctx context.Context, inputs []chan string, output chan string) error{
 	var wGroup sync.WaitGroup
 	wGroup.Add(len(inputs))
 	dow:= func(index int){
