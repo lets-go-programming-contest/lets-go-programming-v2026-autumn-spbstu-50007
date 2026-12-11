@@ -33,31 +33,6 @@ func DataModificator(ctx context.Context, input chan string, output chan string)
 	}
 }
 
-func Separetor(ctx context.Context, input chan string, outputs []chan string) error{
-	if len(outputs) == 0 {
-		return nil
-	}
-
-	counter := 0
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case text, ok := <-input:
-			if !ok {
-				return nil
-			}
-			select {
-			case <-ctx.Done():
-				return nil
-			case outputs[counter%len(outputs)] <- text:
-				counter++
-			}
-		}
-	}
-	
-}
-
 func Multiplexor(ctx context.Context, inputs []chan string, output chan string) error{
 	var wGroup sync.WaitGroup
 
@@ -89,3 +64,29 @@ func Multiplexor(ctx context.Context, inputs []chan string, output chan string) 
 	wGroup.Wait()
 	return nil
 }
+
+func Separetor(ctx context.Context, input chan string, outputs []chan string) error{
+	if len(outputs) == 0 {
+		return nil
+	}
+
+	counter := 0
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case text, ok := <-input:
+			if !ok {
+				return nil
+			}
+			select {
+			case <-ctx.Done():
+				return nil
+			case outputs[counter%len(outputs)] <- text:
+				counter++
+			}
+		}
+	}
+	
+}
+
