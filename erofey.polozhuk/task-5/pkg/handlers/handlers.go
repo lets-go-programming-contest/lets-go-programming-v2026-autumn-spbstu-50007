@@ -60,17 +60,32 @@ func Separetor(ctx context.Context, input chan string, outputs []chan string) er
 
 func Multiplexor(ctx context.Context, inputs []chan string, output chan string) error{
 	var wGroup sync.WaitGroup
-	wGroup.Add(len(inputs))
-	dow:= func(index int){
-		defer wGroup.Done()
-		if strings.Contains(<-inputs[index], "no multiplexer") {
-			wGroup.Done()
-		}	
-		output <- <-inputs[index]
+
+	for _, v := range inputs {
+		wGroup.Add(1)
+		go func(inpt chan string) {
+			defer wGroup.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case text, ok := <-inpt:
+					if !ok {
+						return
+					}
+					if strings.Contains(text, "no multiplexer"){
+						continue
+					}
+					select{
+						case <-ctx.Done():
+							return
+						case output <- text:
+					}
+				}
+			}
+		}(v)
 	}
-	for i := range inputs{
-		wGroup.Wait()
-		go dow(i)
-	}
+
+	wGroup.Wait()
 	return nil
 }
