@@ -1,6 +1,8 @@
 package tools
 
 import (
-	_ "github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/require"
 	_ "golang.org/x/sync/errgroup"
 )
+
+var _ = require.NoError

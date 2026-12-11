@@ -3,7 +3,6 @@ package conveyer
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sync"
 )
 
@@ -201,7 +200,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 func waitFinish(ctx context.Context, errChan chan error, allDone chan struct{}) error {
 	select {
 	case <-ctx.Done():
-		return fmt.Errorf("conveyer run: %w", ctx.Err())
+		return nil
 	case err := <-errChan:
 		return err
 	case <-allDone:
