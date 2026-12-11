@@ -65,7 +65,7 @@ func Multiplexor(ctx context.Context, inputs []chan string, output chan string) 
 	return nil
 }
 
-func Separetor(ctx context.Context, input chan string, outputs []chan string) error{
+func Separator(ctx context.Context, input chan string, outputs []chan string) error{
 	if len(outputs) == 0 {
 		return nil
 	}
