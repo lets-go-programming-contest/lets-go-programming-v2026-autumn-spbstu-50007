@@ -3,6 +3,7 @@ package conveyer
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 )
 
@@ -126,15 +127,15 @@ func (c *Conveyer) Send(name string, data string) error {
 
 func (c *Conveyer) Recv(name string) (string, error) {
 	c.mu.RLock()
-	channel, ok := c.channels[name]
+	channel, exists := c.channels[name]
 	c.mu.RUnlock()
 
-	if !ok {
+	if !exists {
 		return "", ErrChanNotFound
 	}
 
-	value, ok := <-channel
-	if !ok {
+	value, opened := <-channel
+	if !opened {
 		return Undefined, nil
 	}
 
@@ -200,7 +201,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 func waitFinish(ctx context.Context, errChan chan error, allDone chan struct{}) error {
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return fmt.Errorf("conveyer run: %w", ctx.Err())
 	case err := <-errChan:
 		return err
 	case <-allDone:
