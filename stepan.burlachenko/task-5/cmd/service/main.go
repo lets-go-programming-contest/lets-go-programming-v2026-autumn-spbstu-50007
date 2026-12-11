@@ -2,34 +2,48 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"log"
 	"time"
 
 	"github.com/stepches/task-4/pkg/conveyer"
 	"github.com/stepches/task-4/pkg/handlers"
 )
 
-func main() {
-	c := conveyer.New(0)
-	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "in", "out")
+const runTimeout = 3 * time.Second
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+func main() {
+	conv := conveyer.New(0)
+	conv.RegisterDecorator(handlers.PrefixDecoratorFunc, "in", "out")
+
+	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
 	defer cancel()
 
 	go func() {
-		c.Send("in", "hello")
-		c.Send("in", "no decorator boom")
+		if err := conv.Send("in", "hello"); err != nil {
+			log.Println("send:", err)
+		}
+
+		if err := conv.Send("in", "no decorator boom"); err != nil {
+			log.Println("send:", err)
+		}
 	}()
 
 	go func() {
 		for {
-			v, err := c.Recv("out")
-			fmt.Println("recv:", v, err)
-			if v == conveyer.Undefined {
+			value, err := conv.Recv("out")
+			if err != nil {
+				log.Println("recv:", err)
+
+				return
+			}
+
+			log.Println("recv:", value)
+
+			if value == conveyer.Undefined {
 				return
 			}
 		}
 	}()
 
-	fmt.Println("run finished:", c.Run(ctx))
+	log.Println("run finished:", conv.Run(ctx))
 }
