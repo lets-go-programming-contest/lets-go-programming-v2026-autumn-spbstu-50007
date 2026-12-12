@@ -159,6 +159,7 @@ func (l *Line) Run(ctx context.Context) error {
 			err := item.run(ctx)
 			if err != nil {
 				failures <- err
+
 				cancel()
 			}
 		}(item)
@@ -178,6 +179,16 @@ func (l *Line) Run(ctx context.Context) error {
 	workers.Wait()
 	close(failures)
 
+	l.shutdown()
+
+	if runErr != nil {
+		return fmt.Errorf("stage: %w", runErr)
+	}
+
+	return nil
+}
+
+func (l *Line) shutdown() {
 	l.closeOnce.Do(func() { close(l.done) })
 
 	l.mu.Lock()
@@ -185,12 +196,6 @@ func (l *Line) Run(ctx context.Context) error {
 		close(pipe)
 	}
 	l.mu.Unlock()
-
-	if runErr != nil {
-		return fmt.Errorf("stage: %w", runErr)
-	}
-
-	return nil
 }
 
 func (l *Line) Send(input, data string) error {
