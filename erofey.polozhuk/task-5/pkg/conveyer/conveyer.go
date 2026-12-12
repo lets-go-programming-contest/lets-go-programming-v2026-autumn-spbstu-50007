@@ -1,7 +1,17 @@
 package conveyer
-import ("sync"
-		"context"
-		
+
+import (
+	"context"
+	"sync"
+	"errors"
+	"github.com/pouya350/task-5/pkg/handlers"
+)
+const (
+	Undefined = "undefined"
+)
+
+var (
+	ErrChanNotFound = errors.New("chan not found")
 )
 type Conveyer struct{
 	Size int
@@ -11,24 +21,34 @@ type Conveyer struct{
 }
 
 func (c *Conveyer) HaveChan(name string) chan string{
-	for i,v := range c.Chans{
-		if name == <-v{
-			return c.Chans[i]
-		} 
+	ch, ok := c.Chans[name]
+	if  ok {
+		return ch
 	}
-	return make(chan string)
+	ch = make(chan string, c.Size)
+	c.Chans[name] = ch
+	return ch
 }
 
 func New(size int) *Conveyer{
-	return &Conveyer{Size: size}
+	return &Conveyer{Size: size, Chans: make(map[string]chan string)}
 }
 
 
-func (c *Conveyer) RegisterDataModificato(fn func(ctx context.Context, input chan string, output chan string),
-	error,
-    input string,
-    output string,
-)
+func (c *Conveyer) RegisterDataModificato( fn func(ctx context.Context, input chan string, output chan string) error,
+	input string,
+	output string,
+) {
+	c.Mut.Lock()
+	defer c.Mut.Unlock()
+
+	inCh := c.HaveChan(input)
+	outCh := c.HaveChan(output)
+
+	c.Handlers = append(c.Handlers, func(ctx context.Context) error {
+		return fn(ctx, inCh, outCh)
+	})
+}
 
 
 func (c *Conveyer) RegisterSeparator(fn func(ctx context.Context, input chan string, outputs []chan string) error,
@@ -42,12 +62,32 @@ func (c *Conveyer) RegisterMultiplexor(fn func(ctx context.Context, inputs []cha
 )
 
 func (c *Conveyer) Send(input string, data string) error
+
+
+
 func (c *Conveyer) Recv(output string) (string, error)
 
 
 
-
-
+func (c *Conveyer) Run(ctx context.Context) error{
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var wGroup sync.WaitGroup
+	errCh := make(chan error, len(c.Handlers))
+	wGroup.Add(1)
+	for g :=range c.Handlers{
+		defer wGroup.Done()
+		err := handlers.DataModificator(runCtx)
+		if err!= nil {
+			errCh <- err
+			cancel()
+		}
+	}
+	wGroup.Wait()
+	for g := range c.Chans{
+		c.Mut.Lock()
+	}
+}
 
 
 
