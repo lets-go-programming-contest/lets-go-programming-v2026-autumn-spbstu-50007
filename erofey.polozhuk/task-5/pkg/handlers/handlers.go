@@ -6,34 +6,36 @@ import (
 	"strings"
 	"sync"
 )
+
 const (
 	unf = "undefined"
 )
-func DataModificator(ctx context.Context, input chan string, output chan string) error{
+
+func DataModificator(ctx context.Context, input chan string, output chan string) error {
 	for {
-		select{
+		select {
 		case <-ctx.Done():
 			return nil
 		case text, ok := <-input:
-			if !ok{
+			if !ok {
 				return nil
 			}
-			if strings.Contains(text, "no decorator"){
+			if strings.Contains(text, "no decorator") {
 				return errors.New("can't be decorated")
 			}
-			if !strings.HasPrefix(text, "decorated: "){
-				text = "decorated: " + text 
+			if !strings.HasPrefix(text, "decorated: ") {
+				text = "decorated: " + text
 			}
 			select {
-				case <-ctx.Done():
-					return nil
-				case output <- text:
-        	}
+			case <-ctx.Done():
+				return nil
+			case output <- text:
+			}
 		}
 	}
 }
 
-func Multiplexor(ctx context.Context, inputs []chan string, output chan string) error{
+func Multiplexor(ctx context.Context, inputs []chan string, output chan string) error {
 	var wGroup sync.WaitGroup
 
 	for _, v := range inputs {
@@ -48,13 +50,13 @@ func Multiplexor(ctx context.Context, inputs []chan string, output chan string) 
 					if !ok {
 						return
 					}
-					if strings.Contains(text, "no multiplexer"){
+					if strings.Contains(text, "no multiplexer") {
 						continue
 					}
-					select{
-						case <-ctx.Done():
-							return
-						case output <- text:
+					select {
+					case <-ctx.Done():
+						return
+					case output <- text:
 					}
 				}
 			}
@@ -65,7 +67,7 @@ func Multiplexor(ctx context.Context, inputs []chan string, output chan string) 
 	return nil
 }
 
-func Separator(ctx context.Context, input chan string, outputs []chan string) error{
+func Separator(ctx context.Context, input chan string, outputs []chan string) error {
 	if len(outputs) == 0 {
 		return nil
 	}
@@ -87,6 +89,5 @@ func Separator(ctx context.Context, input chan string, outputs []chan string) er
 			}
 		}
 	}
-	
-}
 
+}
