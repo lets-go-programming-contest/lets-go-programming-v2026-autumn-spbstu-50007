@@ -112,7 +112,7 @@ func (c *Conveyer) Send(input string, data string) error {
 func (c *Conveyer) Recv(output string) (string, error){
 	c.Mut.RLock()
 	ch, ok := c.Chans[output]
-	c.Mut.Unlock()
+	c.Mut.RUnlock()
 
 	if  !ok {
 		return "", ErrChanNotFound
