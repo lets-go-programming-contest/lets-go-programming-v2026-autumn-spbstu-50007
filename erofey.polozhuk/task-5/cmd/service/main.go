@@ -10,19 +10,31 @@ import (
 	"github.com/pouya350/task-5/pkg/handlers"
 )
 
+const (
+	bufferSize  = 10
+	workTimeout = 2 * time.Second
+)
+
 func main() {
-	c := conveyer.New(10)
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
 
-	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "factory_in", "marked")
-	c.RegisterSeparator(handlers.SeparatorFunc, "marked", []string{"worker_1", "worker_2"})
-	c.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"worker_1", "worker_2"}, "factory_out")
+func run() error {
+	conv := conveyer.New(bufferSize)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	conv.RegisterDecorator(handlers.PrefixDecoratorFunc, "factory_in", "marked")
+	conv.RegisterSeparator(handlers.SeparatorFunc, "marked", []string{"worker_1", "worker_2"})
+	conv.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"worker_1", "worker_2"}, "factory_out")
+
+	ctx, cancel := context.WithTimeout(context.Background(), workTimeout)
 	defer cancel()
 
 	done := make(chan error, 1)
+
 	go func() {
-		done <- c.Run(ctx)
+		done <- conv.Run(ctx)
 	}()
 
 	items := []string{
@@ -33,26 +45,31 @@ func main() {
 	}
 
 	for _, item := range items {
-		if err := c.Send("factory_in", item); err != nil {
-			log.Fatalf("send error: %v", err)
+		if err := conv.Send("factory_in", item); err != nil {
+			return fmt.Errorf("send: %w", err)
 		}
 	}
 
 	for {
-		val, err := c.Recv("factory_out")
+		val, err := conv.Recv("factory_out")
 		if err != nil {
-			log.Fatalf("recv error: %v", err)
+			return fmt.Errorf("recv: %w", err)
 		}
+
 		if val == conveyer.Undefined {
-			fmt.Println("shift ended")
+			log.Println("shift ended")
+
 			break
 		}
-		fmt.Println("ready:", val)
+
+		log.Println("ready:", val)
 	}
 
 	if err := <-done; err != nil {
-		log.Printf("conveyer error: %v", err)
-	} else {
-		fmt.Println("factory stopped")
+		return fmt.Errorf("conveyer: %w", err)
 	}
+
+	log.Println("factory stopped")
+
+	return nil
 }
