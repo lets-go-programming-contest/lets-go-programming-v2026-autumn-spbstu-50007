@@ -21,21 +21,24 @@ type stage struct {
 }
 
 type Line struct {
-	mu       sync.RWMutex
-	capacity int
-	channels map[string]chan string
-	stages   []stage
-	started  bool
-
+	mu        sync.RWMutex
+	capacity  int
+	channels  map[string]chan string
+	stages    []stage
+	started   bool
 	done      chan struct{}
 	closeOnce sync.Once
 }
 
 func New(size int) *Line {
 	return &Line{
-		capacity: size,
-		channels: make(map[string]chan string),
-		done:     make(chan struct{}),
+		mu:        sync.RWMutex{},
+		capacity:  size,
+		channels:  make(map[string]chan string),
+		stages:    make([]stage, 0),
+		started:   false,
+		done:      make(chan struct{}),
+		closeOnce: sync.Once{},
 	}
 }
 
@@ -51,13 +54,13 @@ func (l *Line) RegisterDecorator(
 		return
 	}
 
-	in := l.channel(input)
-	out := l.channel(output)
+	inputCh := l.channel(input)
+	outputCh := l.channel(output)
 
 	l.stages = append(l.stages, stage{
 		name: "decorator " + input + "->" + output,
 		run: func(ctx context.Context) error {
-			return handler(ctx, in, out)
+			return handler(ctx, inputCh, outputCh)
 		},
 	})
 }
@@ -74,13 +77,13 @@ func (l *Line) RegisterSeparator(
 		return
 	}
 
-	in := l.channel(input)
-	out := l.namedChannels(outputs)
+	inputCh := l.channel(input)
+	outputChs := l.namedChannels(outputs)
 
 	l.stages = append(l.stages, stage{
 		name: "separator " + input,
 		run: func(ctx context.Context) error {
-			return handler(ctx, in, out)
+			return handler(ctx, inputCh, outputChs)
 		},
 	})
 }
@@ -97,13 +100,13 @@ func (l *Line) RegisterMultiplexer(
 		return
 	}
 
-	in := l.namedChannels(inputs)
-	out := l.channel(output)
+	inputChs := l.namedChannels(inputs)
+	outputCh := l.channel(output)
 
 	l.stages = append(l.stages, stage{
 		name: "multiplexer ->" + output,
 		run: func(ctx context.Context) error {
-			return handler(ctx, in, out)
+			return handler(ctx, inputChs, outputCh)
 		},
 	})
 }
@@ -120,8 +123,8 @@ func (l *Line) channel(name string) chan string {
 
 func (l *Line) namedChannels(names []string) []chan string {
 	pipes := make([]chan string, len(names))
-	for i, name := range names {
-		pipes[i] = l.channel(name)
+	for index, name := range names {
+		pipes[index] = l.channel(name)
 	}
 
 	return pipes
@@ -146,16 +149,19 @@ func (l *Line) Run(ctx context.Context) error {
 	failures := make(chan error, len(stages))
 
 	var workers sync.WaitGroup
-	for _, st := range stages {
+
+	for _, item := range stages {
 		workers.Add(1)
 
-		go func(st stage) {
+		go func(item stage) {
 			defer workers.Done()
-			if err := st.run(ctx); err != nil {
+
+			err := item.run(ctx)
+			if err != nil {
 				failures <- err
 				cancel()
 			}
-		}(st)
+		}(item)
 	}
 
 	var runErr error
