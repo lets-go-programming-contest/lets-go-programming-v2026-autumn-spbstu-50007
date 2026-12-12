@@ -25,13 +25,13 @@ type Conveyer struct {
 }
 
 func New(size int) *Conveyer {
-	var c Conveyer
+	var result Conveyer
 
-	c.size = size
-	c.channels = make(map[string]chan string)
-	c.stop = make(chan struct{})
+	result.size = size
+	result.channels = make(map[string]chan string)
+	result.stop = make(chan struct{})
 
-	return &c
+	return &result
 }
 
 func (c *Conveyer) channel(name string) chan string {
@@ -54,7 +54,10 @@ func (c *Conveyer) channelList(names []string) []chan string {
 	return channels
 }
 
-func (c *Conveyer) RegisterDecorator(handler func(context.Context, chan string, chan string) error, input, output string) {
+func (c *Conveyer) RegisterDecorator(
+	handler func(context.Context, chan string, chan string) error,
+	input, output string,
+) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -69,7 +72,11 @@ func (c *Conveyer) RegisterDecorator(handler func(context.Context, chan string, 
 	})
 }
 
-func (c *Conveyer) RegisterMultiplexer(handler func(context.Context, []chan string, chan string) error, inputs []string, output string) {
+func (c *Conveyer) RegisterMultiplexer(
+	handler func(context.Context, []chan string, chan string) error,
+	inputs []string,
+	output string,
+) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -84,7 +91,11 @@ func (c *Conveyer) RegisterMultiplexer(handler func(context.Context, []chan stri
 	})
 }
 
-func (c *Conveyer) RegisterSeparator(handler func(context.Context, chan string, []chan string) error, input string, outputs []string) {
+func (c *Conveyer) RegisterSeparator(
+	handler func(context.Context, chan string, []chan string) error,
+	input string,
+	outputs []string,
+) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
