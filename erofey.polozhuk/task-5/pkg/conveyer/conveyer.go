@@ -54,14 +54,50 @@ func (c *Conveyer) RegisterDataModificato( fn func(ctx context.Context, input ch
 func (c *Conveyer) RegisterSeparator(fn func(ctx context.Context, input chan string, outputs []chan string) error,
     input string,
     outputs []string,
-)
+) {
+	c.Mut.Lock()
+	defer c.Mut.Unlock()
+	inCh := c.HaveChan(input)
+	outChans := make([]chan string, 0, len(outputs))
+	for _, name := range outputs {
+		outChans = append(outChans, c.HaveChan(name))
+	}
+
+	c.Handlers = append(c.Handlers, func(ctx context.Context) error {
+		return fn(ctx, inCh, outChans)
+	})
+
+}
 
 func (c *Conveyer) RegisterMultiplexor(fn func(ctx context.Context, inputs []chan string, output chan string) error,
     inputs []string,
     output string,
-)
+) {
+	c.Mut.Lock()
+	defer c.Mut.Unlock()
+	inChans := make([]chan string, 0, len(inputs))
+	for _, name := range inputs {
+		inChans = append(inChans, c.HaveChan(name))
+	}
+	outCh := c.HaveChan(output)
 
-func (c *Conveyer) Send(input string, data string) error
+	c.Handlers = append(c.Handlers, func(ctx context.Context) error {
+		return fn(ctx, inChans, outCh)
+	})
+}
+
+func (c *Conveyer) Send(input string, data string) error {
+	c.Mut.RLock()
+	ch, ok := c.Chans[input]
+	c.Mut.RUnlock()
+
+	if !ok {
+		return ErrChanNotFound
+	}
+
+	ch <- data
+	return nil
+}
 
 
 
