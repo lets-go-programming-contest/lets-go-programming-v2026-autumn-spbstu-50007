@@ -11,7 +11,7 @@ const (
 	unf = "undefined"
 )
 
-func DataModificator(ctx context.Context, input chan string, output chan string) error {
+func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan string) error {
 	for {
 		select {
 		case <-ctx.Done():
@@ -35,7 +35,7 @@ func DataModificator(ctx context.Context, input chan string, output chan string)
 	}
 }
 
-func Multiplexor(ctx context.Context, inputs []chan string, output chan string) error {
+func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
 	var wGroup sync.WaitGroup
 
 	for _, v := range inputs {
@@ -67,7 +67,7 @@ func Multiplexor(ctx context.Context, inputs []chan string, output chan string) 
 	return nil
 }
 
-func Separator(ctx context.Context, input chan string, outputs []chan string) error {
+func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string) error {
 	if len(outputs) == 0 {
 		return nil
 	}

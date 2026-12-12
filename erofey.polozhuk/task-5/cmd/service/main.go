@@ -13,9 +13,9 @@ import (
 func main() {
 	c := conveyer.New(10)
 
-	c.RegisterDecorator(handlers.DataModificator, "factory_in", "marked")
-	c.RegisterSeparator(handlers.Separator, "marked", []string{"worker_1", "worker_2"})
-	c.RegisterMultiplexer(handlers.Multiplexor, []string{"worker_1", "worker_2"}, "factory_out")
+	c.RegisterDecorator(handlers.PrefixDecoratorFunc, "factory_in", "marked")
+	c.RegisterSeparator(handlers.SeparatorFunc, "marked", []string{"worker_1", "worker_2"})
+	c.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"worker_1", "worker_2"}, "factory_out")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
