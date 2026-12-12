@@ -169,6 +169,9 @@ func (l *Line) Run(ctx context.Context) error {
 	select {
 	case <-ctx.Done():
 	case runErr = <-failures:
+	}
+
+	if runErr != nil {
 		cancel()
 	}
 
