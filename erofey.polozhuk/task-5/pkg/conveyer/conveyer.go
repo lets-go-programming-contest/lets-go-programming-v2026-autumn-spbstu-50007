@@ -101,7 +101,22 @@ func (c *Conveyer) Send(input string, data string) error {
 
 
 
-func (c *Conveyer) Recv(output string) (string, error)
+func (c *Conveyer) Recv(output string) (string, error){
+	c.Mut.RLock()
+	ch, ok := c.Chans[output]
+
+	if  !ok {
+		return "", ErrChanNotFound
+	}
+
+	val, isopen := <-ch
+	
+	if !isopen {
+		return Undefined, nil
+	}
+
+	return val, nil
+}
 
 
 
