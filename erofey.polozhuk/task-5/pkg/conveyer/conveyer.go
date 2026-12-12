@@ -132,12 +132,14 @@ func (c *Conveyer) Recv(output string) (string, error){
 func (c *Conveyer) Run(ctx context.Context) error{
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	
 	var wGroup sync.WaitGroup
 	errCh := make(chan error, len(c.Handlers))
 	
 	for _, h :=range c.Handlers{
 		wGroup.Add(1)
 		go func(handler func(context.Context) error) {
+			defer wGroup.Done()
 			if err := handler(runCtx); err != nil {
 				errCh <- err
 				cancel()
@@ -146,12 +148,12 @@ func (c *Conveyer) Run(ctx context.Context) error{
 	}	
 
 	wGroup.Wait()
-	
+	c.Mut.Lock()
 	for _, cha := range c.Chans{
 		close(cha)
 	
 	}
-	c.Mut.Lock()
+	c.Mut.Unlock()
 	
 	select {
 		case err := <-errCh:
