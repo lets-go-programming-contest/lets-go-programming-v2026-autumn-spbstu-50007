@@ -1,6 +1,6 @@
-module github.com/stepches/task-6
+module stepan.burlachenko/task-6
 
-go 1.22.0
+go 1.20
 
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
