@@ -20,11 +20,13 @@ var (
 	errRowsFailed  = errors.New("rows failed")
 )
 
-func newService(t *testing.T) (db.DBService, sqlmock.Sqlmock) {
+func newService(t *testing.T, expect func(mock sqlmock.Sqlmock)) db.DBService {
 	t.Helper()
 
 	conn, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
 	require.NoError(t, err)
+
+	expect(mock)
 
 	t.Cleanup(func() {
 		_ = conn.Close()
@@ -32,7 +34,7 @@ func newService(t *testing.T) (db.DBService, sqlmock.Sqlmock) {
 		require.NoError(t, mock.ExpectationsWereMet())
 	})
 
-	return db.New(conn), mock
+	return db.New(conn)
 }
 
 func nameRows(values ...string) *sqlmock.Rows {
@@ -48,8 +50,9 @@ func nameRows(values ...string) *sqlmock.Rows {
 func TestGetNamesReturnsAllRows(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectNames).WillReturnRows(nameRows("Ivan", "Maria", "Ivan"))
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectNames).WillReturnRows(nameRows("Ivan", "Maria", "Ivan"))
+	})
 
 	got, err := service.GetNames()
 
@@ -60,8 +63,9 @@ func TestGetNamesReturnsAllRows(t *testing.T) {
 func TestGetNamesNoRows(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectNames).WillReturnRows(nameRows())
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectNames).WillReturnRows(nameRows())
+	})
 
 	got, err := service.GetNames()
 
@@ -72,8 +76,9 @@ func TestGetNamesNoRows(t *testing.T) {
 func TestGetNamesQueryFails(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectNames).WillReturnError(errQueryFailed)
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectNames).WillReturnError(errQueryFailed)
+	})
 
 	got, err := service.GetNames()
 
@@ -85,8 +90,9 @@ func TestGetNamesQueryFails(t *testing.T) {
 func TestGetNamesScanFails(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectNames).WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow(nil))
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectNames).WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow(nil))
+	})
 
 	got, err := service.GetNames()
 
@@ -97,9 +103,10 @@ func TestGetNamesScanFails(t *testing.T) {
 func TestGetNamesRowsFail(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	rows := nameRows("Ivan", "Maria").RowError(1, errRowsFailed)
-	mock.ExpectQuery(selectNames).WillReturnRows(rows)
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		rows := nameRows("Ivan", "Maria").RowError(1, errRowsFailed)
+		mock.ExpectQuery(selectNames).WillReturnRows(rows)
+	})
 
 	got, err := service.GetNames()
 
@@ -111,8 +118,9 @@ func TestGetNamesRowsFail(t *testing.T) {
 func TestGetUniqueNamesReturnsAllRows(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectUnique).WillReturnRows(nameRows("Ivan", "Maria"))
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectUnique).WillReturnRows(nameRows("Ivan", "Maria"))
+	})
 
 	got, err := service.GetUniqueNames()
 
@@ -123,8 +131,9 @@ func TestGetUniqueNamesReturnsAllRows(t *testing.T) {
 func TestGetUniqueNamesNoRows(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectUnique).WillReturnRows(nameRows())
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectUnique).WillReturnRows(nameRows())
+	})
 
 	got, err := service.GetUniqueNames()
 
@@ -135,8 +144,9 @@ func TestGetUniqueNamesNoRows(t *testing.T) {
 func TestGetUniqueNamesQueryFails(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectUnique).WillReturnError(errQueryFailed)
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectUnique).WillReturnError(errQueryFailed)
+	})
 
 	got, err := service.GetUniqueNames()
 
@@ -148,8 +158,9 @@ func TestGetUniqueNamesQueryFails(t *testing.T) {
 func TestGetUniqueNamesScanFails(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	mock.ExpectQuery(selectUnique).WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow(nil))
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		mock.ExpectQuery(selectUnique).WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow(nil))
+	})
 
 	got, err := service.GetUniqueNames()
 
@@ -160,9 +171,10 @@ func TestGetUniqueNamesScanFails(t *testing.T) {
 func TestGetUniqueNamesRowsFail(t *testing.T) {
 	t.Parallel()
 
-	service, mock := newService(t)
-	rows := nameRows("Ivan", "Maria").RowError(1, errRowsFailed)
-	mock.ExpectQuery(selectUnique).WillReturnRows(rows)
+	service := newService(t, func(mock sqlmock.Sqlmock) {
+		rows := nameRows("Ivan", "Maria").RowError(1, errRowsFailed)
+		mock.ExpectQuery(selectUnique).WillReturnRows(rows)
+	})
 
 	got, err := service.GetUniqueNames()
 
