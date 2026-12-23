@@ -1,67 +1,54 @@
 package main
 
-import (
-	"bufio"
-	"fmt"
-	"os"
-	"strconv"
-	"strings"
-)
+import "fmt"
 
 const (
-	bufferSize = 1024 * 1024
-	minLimit   = 15
-	maxLimit   = 30
+	minTemp = 15
+	maxTemp = 30
 )
 
 func main() {
-	writer := bufio.NewWriter(os.Stdout)
+	var departments int
 
-	defer func() {
-		_ = writer.Flush()
-	}()
-
-	scanner := bufio.NewScanner(os.Stdin)
-	scanner.Buffer(make([]byte, bufferSize), bufferSize)
-	scanner.Split(bufio.ScanWords)
-
-	next := func() string {
-		scanner.Scan()
-
-		return scanner.Text()
+	_, err := fmt.Scan(&departments)
+	if err != nil {
+		return
 	}
 
-	depts, _ := strconv.Atoi(next())
+	for range departments {
+		var employees int
 
-	for range depts {
-		staff, _ := strconv.Atoi(next())
-		minTemp := minLimit
-		maxTemp := maxLimit
+		_, err = fmt.Scan(&employees)
+		if err != nil {
+			return
+		}
 
-		for range staff {
-			sign := next()
+		low := minTemp
+		high := maxTemp
 
-			var numText string
+		for range employees {
+			var (
+				sign string
+				temp int
+			)
 
-			if sign == ">=" || sign == "<=" {
-				numText = next()
-			} else {
-				numText = sign[2:]
-				sign = sign[:2]
+			_, err = fmt.Scan(&sign, &temp)
+			if err != nil {
+				return
 			}
 
-			temp, _ := strconv.Atoi(strings.TrimSpace(numText))
-
-			if sign == ">=" {
-				minTemp = max(minTemp, temp)
-			} else {
-				maxTemp = min(maxTemp, temp)
+			if sign == ">=" && temp > low {
+				low = temp
 			}
 
-			if minTemp > maxTemp {
-				_, _ = fmt.Fprintln(writer, -1)
+			if sign == "<=" && temp < high {
+				high = temp
+			}
+
+			if low > high {
+				fmt.Println(-1)
 			} else {
-				_, _ = fmt.Fprintln(writer, minTemp)
+				fmt.Println(low)
 			}
 		}
 	}
